@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+
+<html>
+
+<body style="margin:0;overflow:hidden;">
+
+<canvas id="c"></canvas>
+
+Gemini_Generated_Image_bbzry5bbzry5bbzr.png
+
+
+
+<script>
+
+const c = document.getElementById("c");
+
+const ctx = c.getContext("2d");
+
+c.width = innerWidth; c.height = innerHeight;
+
+
+
+let state="start", character="male";
+
+
+
+let px=100,py=400,pvy=0,grounded=false,camX=0;
+
+let hp=100,mana=100;
+
+let ammo=10,maxAmmo=10,reload=0;
+
+let qCd=0,eCd=0;
+
+
+
+let keys={},mx=0,my=0,bullets=[],skills=[];
+
+let deathOffset=0;
+
+
+
+// 버튼
+
+let btn={x:c.width/2-120,y:c.height-150,w:240,h:70};
+
+
+
+// 맵
+
+let base=[{x:0,y:450,w:1300,h:150},{x:1900,y:450,w:500,h:150}];
+
+let trapWarn={x:1500,y:450,w:200};
+
+let trapReal={x:1700,y:450,w:200,active:true,timer:0};
+
+
+
+let door={x:2000,y:390};
+
+
+
+// 몬스터
+
+let zombies=[
+
+{x:500,y:410,dir:1,start:500,hp:50,max:50,cool:0},
+
+{x:800,y:410,dir:1,start:800,hp:50,max:50,cool:0}
+
+];
+
+
+
+onclick=(e)=>{
+
+if(state==="start"){
+
+   if(e.clientX>btn.x && e.clientX<btn.x+btn.w &&
+
+      e.clientY>btn.y && e.clientY<btn.y+btn.h){
+
+      state="select";
+
+   }
+
+}
+
+if(state==="dead"){
+
+   location.reload(); // ✅ 재시작
+
+}
+
+};
+
+
+
+onkeydown=e=>{
+
+keys[e.key.toLowerCase()]=true;
+
+if(state==="select"){
+
+  if(e.key==="1"){character="male";state="game";}
+
+  if(e.key==="2"){character="female";state="game";}
+
+}
+
+};
+
+onkeyup=e=>keys[e.key.toLowerCase()]=false;
+
+onmousemove=e=>{mx=e.clientX;my=e.clientY};
+
+onmousedown=()=>shoot();
+
+
+
+function shoot(){
+
+if(ammo<=0||reload>0)return;
+
+
+
+let a=Math.atan2(my-(py+20),(mx+camX)-(px+20));
+
+
+
+if(character==="female"){
+
+   // ✅ 여캐 3발
+
+   for(let i=-1;i<=1;i++){
+
+     bullets.push({x:px+20,y:py+20,
+
+     vx:Math.cos(a+i*0.2)*10,vy:Math.sin(a+i*0.2)*10,life:60});
+
+   }
+
+}else{
+
+   bullets.push({x:px+20,y:py+20,
+
+   vx:Math.cos(a)*10,vy:Math.sin(a)*10,life:60});
+
+}
+
+
+
+ammo--;
+
+if(ammo<=0) reload=120;
+
+}
+
+
+
+function loop(){
+
+ctx.clearRect(0,0,c.width,c.height);
+
+let bg=document.getElementById("bg");
+
+
+
+// ✅ 시작화면
+
+if(state==="start"){
+
+  ctx.drawImage(bg,0,0,c.width,c.height);
+
+
+
+  ctx.fillStyle="black";
+
+  ctx.fillRect(btn.x,btn.y,btn.w,btn.h);
+
+
+
+  ctx.fillStyle="white";
+
+  ctx.font="30px sans-serif";
+
+  ctx.fillText("START",btn.x+70,btn.y+45);
+
+
+
+  requestAnimationFrame(loop);
+
+  return;
+
+}
+
+
+
+// ✅ 캐릭터 선택
+
+if(state==="select"){
+
+  ctx.fillStyle="black"; ctx.fillRect(0,0,c.width,c.height);
+
+  ctx.fillStyle="white"; ctx.font="30px sans-serif";
+
+  ctx.fillText("1: POWER (남)",c.width/2-140,c.height/2-20);
+
+  ctx.fillText("2: SPEED (여)",c.width/2-140,c.height/2+40);
+
+  requestAnimationFrame(loop);
+
+  return;
+
+}
+
+
+
+// ✅ 죽음
+
+if(state==="dead"){
+
+  ctx.fillStyle="black"; ctx.fillRect(0,0,c.width,c.height);
+
+  ctx.fillStyle="red"; ctx.font="60px sans-serif";
+
+  ctx.fillText("YOU DIED",c.width/2-160,c.height/2+deathOffset);
+
+  deathOffset-=1; // 위로 올라감
+
+  requestAnimationFrame(loop);
+
+  return;
+
+}
+
+
+
+// ✅ 배경
+
+let g=ctx.createLinearGradient(0,0,0,c.height);
+
+g.addColorStop(0,"#e0a95a");
+
+g.addColorStop(1,"#7a5a2b");
+
+ctx.fillStyle=g;
+
+ctx.fillRect(0,0,c.width,c.height);
+
+
+
+let speed=character==="female"?6:4;
+
+if(keys["a"])px-=speed;
+
+if(keys["d"])px+=speed;
+
+
+
+if((keys["w"]||keys[" "]) && grounded){
+
+  pvy=-15;
+
+  grounded=false;
+
+}
+
+
+
+// ✅ 스킬
+
+if(character==="male" && keys["q"] && qCd<=0 && mana>=20){
+
+  skills.push({x:px,y:py,r:150,t:20});
+
+  mana-=20; qCd=120;
+
+  keys["q"]=false;
+
+}
+
+
+
+if(keys["e"] && eCd<=0 && mana>=10){
+
+  px+=200;
+
+  mana-=10;
+
+  eCd=60;
+
+  keys["e"]=false;
+
+}
+
+
+
+if(qCd>0)qCd--;
+
+if(eCd>0)eCd--;
+
+
+
+if(reload>0){
+
+reload--;
+
+if(reload<=0)ammo=maxAmmo;
+
+}
+
+
+
+mana=Math.min(100,mana+0.05);
+
+
+
+pvy+=0.8;
+
+py+=pvy;
+
+grounded=false;
+
+
+
+// 바닥
+
+base.forEach(b=>{
+
+  ctx.fillStyle="#555";
+
+  ctx.fillRect(b.x-camX,b.y,b.w,b.h);
+
+
+
+  if(px+40>b.x && px<b.x+b.w &&
+
+     py+40>=b.y && py+40<=b.y+20){
+
+   py=b.y-40;
+
+   pvy=0;
+
+   grounded=true;
+
+  }
+
+});
+
+
+
+// ✅ 트랩
+
+ctx.fillStyle="rgba(255,200,100,0.4)";
+
+ctx.fillRect(trapWarn.x-camX,450,200,150);
+
+
+
+if(px>trapWarn.x && !trapReal.timer){
+
+  trapReal.timer=60;
+
+}
+
+
+
+if(trapReal.active){
+
+  ctx.fillStyle="#555";
+
+  ctx.fillRect(trapReal.x-camX,450,200,150);
+
+}
+
+
+
+if(trapReal.timer>0){
+
+  trapReal.timer--;
+
+  if(trapReal.timer<=0) trapReal.active=false;
+
+}
+
+
+
+camX=Math.max(0,px-300);
+
+
+
+// 총알
+
+bullets.forEach(b=>{
+
+  b.x+=b.vx;
+
+  b.y+=b.vy;
+
+  b.life--;
+
+
+
+  ctx.fillStyle="orange";
+
+  ctx.fillRect(b.x-camX,b.y,5,2);
+
+
+
+  zombies.forEach(z=>{
+
+   if(b.x>z.x && b.x<z.x+40 && b.y>z.y && b.y<z.y+40){
+
+    z.hp-=10;
+
+   }
+
+  });
+
+});
+
+bullets=bullets.filter(b=>b.life>0);
+
+
+
+// 스킬
+
+skills.forEach(s=>{
+
+  ctx.beginPath();
+
+  ctx.arc(s.x-camX,s.y,s.r,0,Math.PI*2);
+
+  ctx.strokeStyle="orange";
+
+  ctx.stroke();
+
+
+
+  zombies.forEach(z=>{
+
+    if(Math.hypot(z.x-s.x,z.y-s.y)<s.r){
+
+      z.hp-=2;
+
+    }
+
+  });
+
+});
+
+skills=skills.filter(s=>s.t>0);
+
+
+
+// 몬스터
+
+zombies.forEach(z=>{
+
+  z.x+=z.dir;
+
+  if(z.x>z.start+100||z.x<z.start-100)z.dir*=-1;
+
+
+
+  ctx.fillStyle="green";
+
+  ctx.fillRect(z.x-camX,z.y,40,40);
+
+
+
+  // ✅ 몬스터 체력바
+
+  ctx.fillStyle="red";
+
+  ctx.fillRect(z.x-camX,z.y-8,(z.hp/z.max)*40,5);
+
+
+
+  // 공격
+
+  if(Math.abs(px-z.x)<40 && Math.abs(py-z.y)<40 && z.cool<=0){
+
+   hp-=5;
+
+   z.cool=60;
+
+  }
+
+  if(z.cool>0)z.cool--;
+
+});
+
+
+
+ctx.fillStyle=(character==="male")?"blue":"red";
+
+ctx.fillRect(px-camX,py,40,40);
+
+
+
+// ✅ 낙사 + 사망
+
+if(py>c.height || hp<=0){
+
+  state="dead";
+
+  deathOffset=0;
+
+}
+
+
+
+// ✅ 문
+
+ctx.fillStyle="green";
+
+ctx.fillRect(door.x-camX,door.y,40,60);
+
+
+
+if(px>door.x){
+
+  ctx.fillStyle="black";
+
+  ctx.fillRect(0,0,c.width,c.height);
+
+  ctx.fillStyle="white";
+
+  ctx.font="50px sans-serif";
+
+  ctx.fillText("ESCAPED",c.width/2-120,c.height/2);
+
+  return;
+
+}
+
+
+
+// UI
+
+ctx.fillStyle="red";
+
+ctx.fillRect(20,20,(hp/100)*200,10);
+
+
+
+ctx.fillStyle="blue";
+
+ctx.fillRect(20,40,(mana/100)*200,10);
+
+
+
+ctx.fillStyle="white";
+
+ctx.fillText("Ammo:"+ammo,20,70);
+
+ctx.fillText("Reload:"+Math.floor(reload/60),20,90);
+
+
+
+requestAnimationFrame(loop);
+
+}
+
+loop();
+
+</script>
+
+</body>
+
+</html>
